@@ -16,6 +16,16 @@ function resolveAssetUrl(url) {
   return clean;
 }
 
+// Excerpt helper for card previews
+function makeExcerpt(text, limit = 300) {
+  if (!text) return '';
+  const trimmed = String(text).trim();
+  if (trimmed.length <= limit) return trimmed;
+  const cut = trimmed.slice(0, limit);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace !== -1 ? cut.slice(0, lastSpace) : cut) + '…';
+}
+
 // Check localStorage for any custom updates made in the browser (GitHub Pages preview)
 function getLocalSiteData() {
   try {
@@ -306,8 +316,8 @@ function renderBooks(books) {
           <span>${b.date || ''}</span>
           <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-semibold">بحث / كتاب</span>
         </div>
-        <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug">${b.title}</h4>
-        <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${b.description || ''}</p>
+        <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug"><a href="/books/${b.id}" class="hover:text-emerald-800 transition">${b.title}</a></h4>
+        <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${makeExcerpt(b.description || '')}</p>
       </div>
 
       <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -355,15 +365,15 @@ function renderArticles(articles) {
             <span>📅 ${a.date || ''}</span>
             <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">مقالة رأي</span>
           </div>
-          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition">${a.title}</h4>
-          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${a.content || ''}</p>
+          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition"><a href="/articles/${a.id}" onclick="event.preventDefault(); openReaderModal('article', ${a.id})" class="hover:text-emerald-800 transition">${a.title}</a></h4>
+          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${makeExcerpt(a.content || '')}</p>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-          <button onclick="openReaderModal('article', ${a.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
+          <a href="/articles/${a.id}" onclick="event.preventDefault(); openReaderModal('article', ${a.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
             <span>قراءة المقال كاملاً</span>
             <span class="group-hover:-translate-x-1 transition duration-200">←</span>
-          </button>
+          </a>
           <span class="text-[11px] text-slate-400 whitespace-nowrap">جريدة البلاد</span>
         </div>
       </div>
@@ -406,16 +416,16 @@ function renderSubjects(subjects) {
             <span>📅 ${s.date || ''}</span>
             <span class="text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">موضوع رأي</span>
           </div>
-          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition">${s.title}</h4>
+          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition"><a href="/opinions/${s.id}" onclick="event.preventDefault(); openReaderModal('subject', ${s.id})" class="hover:text-emerald-800 transition">${s.title}</a></h4>
           ${s.subtitle ? `<h5 class="text-xs font-semibold text-emerald-700 break-words-safe">${s.subtitle}</h5>` : ''}
-          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${s.content || ''}</p>
+          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${makeExcerpt(s.content || '')}</p>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-          <button onclick="openReaderModal('subject', ${s.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
+          <a href="/opinions/${s.id}" onclick="event.preventDefault(); openReaderModal('subject', ${s.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
             <span>قراءة الموضوع كاملاً</span>
             <span class="group-hover:-translate-x-1 transition duration-200">←</span>
-          </button>
+          </a>
         </div>
       </div>
     `;

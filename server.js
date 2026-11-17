@@ -678,6 +678,9 @@ app.delete('/api/admin/messages/:id', requireAdmin, (req, res) => {
 // STATIC ASSETS & SPA ROUTING
 // -----------------------------------------------------------
 
+const registerSeoPages = require('./seo-pages');
+registerSeoPages(app, { readDB });
+
 // Only these two folders are web-visible. The project root (server.js, data/database.json
 // with the password hash and contact messages) must never be served.
 app.use('/extracted_data', express.static(path.join(__dirname, 'extracted_data')));
@@ -685,8 +688,11 @@ app.use(express.static(PUBLIC_DIR));
 
 // Fallback route for SPA & 404 handler
 app.use((req, res) => {
-  if (req.method === 'GET' && !req.path.startsWith('/api')) {
-    return res.sendFile('index.html', { root: PUBLIC_DIR });
+  if (req.path.startsWith('/api')) {
+    return res.status(404).json({ success: false, error: 'المسار المطلوب غير موجود (404)' });
+  }
+  if (req.method === 'GET') {
+    return res.status(404).send(registerSeoPages.renderNotFoundHtml());
   }
   res.status(404).json({ success: false, error: 'المسار المطلوب غير موجود (404)' });
 });

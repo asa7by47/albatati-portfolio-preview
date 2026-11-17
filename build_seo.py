@@ -32,6 +32,18 @@ career_milestones = profile.get('career_milestones', [])
 def e(s):
     return html.escape(str(s or ''))
 
+def make_excerpt(text, limit=300):
+    if not text:
+        return ''
+    trimmed = str(text).strip()
+    if len(trimmed) <= limit:
+        return trimmed
+    cut = trimmed[:limit]
+    last_space = cut.rfind(' ')
+    if last_space != -1:
+        cut = cut[:last_space]
+    return cut + '…'
+
 # Build Qualifications HTML
 qual_html_items = []
 for q in profile.get('academic_qualifications', []):
@@ -115,8 +127,8 @@ for b in books:
             <span itemprop="datePublished">{e(b.get('date'))}</span>
             <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-semibold whitespace-nowrap">بحث / كتاب</span>
           </div>
-          <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug break-words-safe" itemprop="name">{e(b.get('title'))}</h4>
-          <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed break-words-safe" itemprop="description">{e(b.get('description'))}</p>
+          <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug break-words-safe" itemprop="name"><a href="/books/{b.get('id')}" class="hover:text-emerald-800 transition">{e(b.get('title'))}</a></h4>
+          <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed break-words-safe" itemprop="description">{e(make_excerpt(b.get('description')))}</p>
         </div>
         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
           <a href="{e(pdf)}" target="_blank" download class="w-full text-center py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap">
@@ -149,14 +161,14 @@ for a in articles:
               <span itemprop="datePublished">📅 {e(a.get('date'))}</span>
               <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">مقالة رأي</span>
             </div>
-            <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition" itemprop="headline">{e(a.get('title'))}</h4>
-            <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe" itemprop="articleBody">{e(a.get('content'))}</p>
+            <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition" itemprop="headline"><a href="/articles/{a.get('id')}" onclick="event.preventDefault(); openReaderModal('article', {a.get('id')})" class="hover:text-emerald-800 transition">{e(a.get('title'))}</a></h4>
+            <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe" itemprop="articleBody">{e(make_excerpt(a.get('content')))}</p>
           </div>
           <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-            <button onclick="openReaderModal('article', {a.get('id')})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
+            <a href="/articles/{a.get('id')}" onclick="event.preventDefault(); openReaderModal('article', {a.get('id')})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
               <span>قراءة المقال كاملاً</span>
               <span class="group-hover:-translate-x-1 transition duration-200">←</span>
-            </button>
+            </a>
             <span class="text-[11px] text-slate-400 whitespace-nowrap">جريدة البلاد</span>
           </div>
         </div>
@@ -186,15 +198,15 @@ for s in subjects:
               <span>📅 {e(s.get('date'))}</span>
               <span class="text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">موضوع رأي</span>
             </div>
-            <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition">{e(s.get('title'))}</h4>
+            <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition"><a href="/opinions/{s.get('id')}" onclick="event.preventDefault(); openReaderModal('subject', {s.get('id')})" class="hover:text-emerald-800 transition">{e(s.get('title'))}</a></h4>
             {subtitle_h5}
-            <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">{e(s.get('content'))}</p>
+            <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">{e(make_excerpt(s.get('content')))}</p>
           </div>
           <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-            <button onclick="openReaderModal('subject', {s.get('id')})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
+            <a href="/opinions/{s.get('id')}" onclick="event.preventDefault(); openReaderModal('subject', {s.get('id')})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
               <span>قراءة الموضوع كاملاً</span>
               <span class="group-hover:-translate-x-1 transition duration-200">←</span>
-            </button>
+            </a>
           </div>
         </div>
       </div>''')
@@ -392,6 +404,15 @@ html_content = f'''<!DOCTYPE html>
         "url": "{SITE_URL}",
         "name": "د. م. عبدالمجيد البطاطي | المنصة الرسمية",
         "inLanguage": "ar-SA"
+      }},
+      {{
+        "@type": "ProfilePage",
+        "@id": "{SITE_URL}#profilepage",
+        "url": "{SITE_URL}",
+        "mainEntity": {{
+          "@id": "{SITE_URL}#person"
+        }},
+        "inLanguage": "ar"
       }}
     ]
   }}
