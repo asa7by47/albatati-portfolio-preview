@@ -14,6 +14,7 @@ Generate complete SEO & GEO optimized index.html with:
 import json
 import html
 
+SITE_URL = 'https://www.asalbatati.com/'
 DB_PATH = '/home/omar/.gemini/antigravity/scratch/albatati-portfolio/data/database.json'
 
 with open(DB_PATH, 'r', encoding='utf-8') as f:
@@ -249,7 +250,7 @@ html_content = f'''<!DOCTYPE html>
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <meta name="bingbot" content="index, follow">
-  <link rel="canonical" href="https://asa7by47.github.io/albatati-portfolio-preview/">
+  <link rel="canonical" href="{SITE_URL}">
 
   <!-- ============================================== -->
   <!-- 2. GEOTARGETING & LOCAL SEO (GEO)              -->
@@ -265,10 +266,10 @@ html_content = f'''<!DOCTYPE html>
   <!-- 3. OPEN GRAPH / FACEBOOK / LINKEDIN / WHATSAPP -->
   <!-- ============================================== -->
   <meta property="og:type" content="profile">
-  <meta property="og:url" content="https://asa7by47.github.io/albatati-portfolio-preview/">
+  <meta property="og:url" content="{SITE_URL}">
   <meta property="og:title" content="د. م. عبدالمجيد البطاطي | دكتوراه إدارة الأعمال ومهندس استشاري">
   <meta property="og:description" content="الموقع الرسمي للدكتور المهندس عبدالمجيد بن سعيد البطاطي - دكتوراه في إدارة الأعمال ومحكم معتمد واستشاري هندسي. أبحاث، مقالات، ومشاريع ميدانية بجدة.">
-  <meta property="og:image" content="https://asa7by47.github.io/albatati-portfolio-preview/extracted_data/brand_assets/home_1.JPG">
+  <meta property="og:image" content="{SITE_URL}extracted_data/brand_assets/home_1.JPG">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="د. م. عبدالمجيد بن سعيد البطاطي">
@@ -282,10 +283,10 @@ html_content = f'''<!DOCTYPE html>
   <!-- 4. TWITTER CARDS                               -->
   <!-- ============================================== -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://asa7by47.github.io/albatati-portfolio-preview/">
+  <meta name="twitter:url" content="{SITE_URL}">
   <meta name="twitter:title" content="د. م. عبدالمجيد البطاطي | دكتوراه إدارة الأعمال ومهندس استشاري">
   <meta name="twitter:description" content="الموقع الرسمي للدكتور المهندس عبدالمجيد بن سعيد البطاطي - دكتوراه في إدارة الأعمال ومحكم معتمد واستشاري هندسي بجدة.">
-  <meta name="twitter:image" content="https://asa7by47.github.io/albatati-portfolio-preview/extracted_data/brand_assets/home_1.JPG">
+  <meta name="twitter:image" content="{SITE_URL}extracted_data/brand_assets/home_1.JPG">
 
   <!-- ============================================== -->
   <!-- 5. SCHEMA.ORG JSON-LD (GOOGLE KNOWLEDGE GRAPH) -->
@@ -296,7 +297,7 @@ html_content = f'''<!DOCTYPE html>
     "@graph": [
       {{
         "@type": "Person",
-        "@id": "https://asa7by47.github.io/albatati-portfolio-preview/#person",
+        "@id": "{SITE_URL}#person",
         "name": "د. م. عبدالمجيد بن سعيد بن طالب البطاطي",
         "alternateName": [
           "د. عبدالمجيد البطاطي",
@@ -307,8 +308,8 @@ html_content = f'''<!DOCTYPE html>
         ],
         "jobTitle": "دكتور في إدارة الأعمال ومهندس استشاري ومحكم معتمد",
         "description": "حاصل على درجة الدكتوراه في إدارة الأعمال (PhD)، ومهندس استشاري معتمد من الهيئة السعودية للمهندسين برقم 201226، ومحكم معتمد من وزارة العدل.",
-        "url": "https://asa7by47.github.io/albatati-portfolio-preview/",
-        "image": "https://asa7by47.github.io/albatati-portfolio-preview/extracted_data/brand_assets/home_1.JPG",
+        "url": "{SITE_URL}",
+        "image": "{SITE_URL}extracted_data/brand_assets/home_1.JPG",
         "telephone": "+966505626375",
         "email": "info@asalbatati.net",
         "address": {{
@@ -363,11 +364,11 @@ html_content = f'''<!DOCTYPE html>
       }},
       {{
         "@type": "ProfessionalService",
-        "@id": "https://asa7by47.github.io/albatati-portfolio-preview/#service",
+        "@id": "{SITE_URL}#service",
         "name": "مكتب الاستشارات الهندسية والإدارية - د. م. عبدالمجيد البطاطي",
-        "url": "https://asa7by47.github.io/albatati-portfolio-preview/",
-        "logo": "https://asa7by47.github.io/albatati-portfolio-preview/extracted_data/brand_assets/home_1.JPG",
-        "image": "https://asa7by47.github.io/albatati-portfolio-preview/extracted_data/brand_assets/home_1.JPG",
+        "url": "{SITE_URL}",
+        "logo": "{SITE_URL}extracted_data/brand_assets/home_1.JPG",
+        "image": "{SITE_URL}extracted_data/brand_assets/home_1.JPG",
         "telephone": "+966505626375",
         "email": "info@asalbatati.net",
         "priceRange": "$$$",
@@ -387,8 +388,8 @@ html_content = f'''<!DOCTYPE html>
       }},
       {{
         "@type": "WebSite",
-        "@id": "https://asa7by47.github.io/albatati-portfolio-preview/#website",
-        "url": "https://asa7by47.github.io/albatati-portfolio-preview/",
+        "@id": "{SITE_URL}#website",
+        "url": "{SITE_URL}",
         "name": "د. م. عبدالمجيد البطاطي | المنصة الرسمية",
         "inLanguage": "ar-SA"
       }}
