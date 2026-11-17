@@ -21,7 +21,6 @@
   },
   "homepage": "https://github.com/asa7by47/albatati-portfolio-preview#readme",
   "dependencies": {
-    "cors": "^2.8.6",
     "express": "^5.3.0",
     "multer": "^2.5.0"
   }

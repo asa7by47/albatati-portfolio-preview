@@ -4,6 +4,44 @@ const LOCAL_DB_KEY = 'albatati_local_db';
 let adminData = null;
 let currentAdminTab = 'overview';
 
+// GitHub Pages copy has no backend: there, edits are kept in this browser only.
+// On the real server every API failure is reported and nothing falls back to localStorage.
+const PREVIEW_MODE = location.hostname.endsWith('github.io');
+
+// Visitor-supplied text (contact messages) must never be inserted as HTML.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
+function expireSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  showToast('انتهت الجلسة، يرجى تسجيل الدخول مجدداً', 'error');
+  checkAuth();
+}
+
+// Authorized admin API call. Shows the server's error itself; callers only handle success.
+async function apiFetch(url, options = {}) {
+  const headers = { ...options.headers, 'Authorization': `Bearer ${localStorage.getItem(TOKEN_KEY)}` };
+  let res;
+  try {
+    res = await fetch(url, { ...options, headers });
+  } catch (err) {
+    if (!PREVIEW_MODE) showToast('تعذر الاتصال بالخادم، لم يتم الحفظ', 'error');
+    throw err;
+  }
+  if (!res.ok && !PREVIEW_MODE) {
+    if (res.status === 401) {
+      expireSession();
+    } else {
+      const json = await res.clone().json().catch(() => ({}));
+      showToast(json.error || 'تعذر الحفظ على الخادم', 'error');
+    }
+  }
+  return res;
+}
+
 // URL Helper for Admin Assets
 function resolveAssetUrl(url) {
   if (!url) return '';
@@ -85,8 +123,9 @@ function setupLoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })
       });
-      if (res.ok) {
-        const json = await res.json();
+      // On the real server its answer is final (wrong password, rate limit, ...).
+      if (res.ok || !PREVIEW_MODE) {
+        const json = await res.json().catch(() => ({}));
         if (json.success && json.token) {
           localStorage.setItem(TOKEN_KEY, json.token);
           showToast('تم تسجيل الدخول بنجاح!');
@@ -98,6 +137,10 @@ function setupLoginForm() {
         }
       }
     } catch (err) {
+      if (!PREVIEW_MODE) {
+        showToast('تعذر الاتصال بالخادم', 'error');
+        return;
+      }
       // Backend not running (e.g. GitHub Pages static preview)
     } finally {
       btn.disabled = false;
@@ -120,6 +163,12 @@ function setupLoginForm() {
 
 // Logout
 function adminLogout() {
+  if (!PREVIEW_MODE) {
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${localStorage.getItem(TOKEN_KEY)}` }
+    }).catch(() => {});
+  }
   localStorage.removeItem(TOKEN_KEY);
   showToast('تم تسجيل الخروج بنجاح');
   checkAuth();
@@ -132,9 +181,7 @@ async function fetchAdminData() {
 
   // 1. Try Backend API
   try {
-    const res = await fetch('/api/admin/data', {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
+    const res = await apiFetch('/api/admin/data');
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.data) {
@@ -146,6 +193,7 @@ async function fetchAdminData() {
   } catch (err) {
     // Backend API not reachable
   }
+  if (!PREVIEW_MODE) return;
 
   // 2. Fallback to LocalStorage or static database.json
   try {
@@ -239,8 +287,8 @@ function setupPasswordChangeForm() {
     const confirmPass = document.getElementById('admin-confirm-password').value.trim();
     const btn = document.getElementById('btn-save-new-password');
 
-    if (!newPass || newPass.length < 4) {
-      showToast('كلمة المرور يجب أن لا تقل عن 4 خانات', 'error');
+    if (!newPass || newPass.length < 8) {
+      showToast('كلمة المرور يجب أن لا تقل عن 8 خانات', 'error');
       return;
     }
     if (newPass !== confirmPass) {
@@ -254,7 +302,7 @@ function setupPasswordChangeForm() {
 
     // 1. Try Backend API
     try {
-      const res = await fetch('/api/admin/change-password', {
+      const res = await apiFetch('/api/admin/change-password', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -273,6 +321,11 @@ function setupPasswordChangeForm() {
         }
       }
     } catch (err) {}
+    if (!PREVIEW_MODE) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>حفظ وتحديث كلمة المرور الآن</span><span>💾</span>';
+      return;
+    }
 
     // 2. Client-side fallback (for static preview / GitHub Pages)
     try {
@@ -332,7 +385,7 @@ function setupSettingsForm() {
 
     // Try Backend API
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await apiFetch('/api/admin/settings', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -350,6 +403,7 @@ function setupSettingsForm() {
         }
       }
     } catch (err) {}
+    if (!PREVIEW_MODE) return;
 
     // Fallback LocalStorage
     if (adminData) {
@@ -397,7 +451,7 @@ function setupProfileForm() {
 
     // Try Backend API
     try {
-      const res = await fetch('/api/admin/profile', {
+      const res = await apiFetch('/api/admin/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -414,6 +468,7 @@ function setupProfileForm() {
         }
       }
     } catch (err) {}
+    if (!PREVIEW_MODE) return;
 
     // Fallback LocalStorage
     if (adminData) {
@@ -514,7 +569,7 @@ function setupBookForm() {
 
     // Try Backend API
     try {
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
@@ -532,6 +587,7 @@ function setupBookForm() {
         }
       }
     } catch (err) {}
+    if (!PREVIEW_MODE) return;
 
     // Fallback LocalStorage
     if (adminData) {
@@ -557,7 +613,7 @@ async function deleteBook(id) {
   const token = localStorage.getItem(TOKEN_KEY);
 
   try {
-    const res = await fetch(`/api/admin/books/${id}`, {
+    const res = await apiFetch(`/api/admin/books/${id}`, {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -567,6 +623,7 @@ async function deleteBook(id) {
       return;
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   if (adminData && adminData.books) {
     adminData.books = adminData.books.filter(b => b.id !== id);
@@ -649,7 +706,7 @@ function setupArticleForm() {
 
     // Try Backend API
     try {
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
@@ -667,6 +724,7 @@ function setupArticleForm() {
         }
       }
     } catch (err) {}
+    if (!PREVIEW_MODE) return;
 
     // Fallback LocalStorage
     if (adminData) {
@@ -692,7 +750,7 @@ async function deleteArticle(id) {
   const token = localStorage.getItem(TOKEN_KEY);
 
   try {
-    const res = await fetch(`/api/admin/articles/${id}`, {
+    const res = await apiFetch(`/api/admin/articles/${id}`, {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -702,6 +760,7 @@ async function deleteArticle(id) {
       return;
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   if (adminData && adminData.articles) {
     adminData.articles = adminData.articles.filter(a => a.id !== id);
@@ -736,7 +795,7 @@ async function deleteSubject(id) {
   const token = localStorage.getItem(TOKEN_KEY);
 
   try {
-    const res = await fetch(`/api/admin/subjects/${id}`, {
+    const res = await apiFetch(`/api/admin/subjects/${id}`, {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -746,6 +805,7 @@ async function deleteSubject(id) {
       return;
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   if (adminData && adminData.subjects) {
     adminData.subjects = adminData.subjects.filter(s => s.id !== id);
@@ -780,7 +840,7 @@ async function deleteEvent(id) {
   const token = localStorage.getItem(TOKEN_KEY);
 
   try {
-    const res = await fetch(`/api/admin/events/${id}`, {
+    const res = await apiFetch(`/api/admin/events/${id}`, {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -790,6 +850,7 @@ async function deleteEvent(id) {
       return;
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   if (adminData && adminData.events) {
     adminData.events = adminData.events.filter(e => e.id !== id);
@@ -811,14 +872,14 @@ function renderMessagesTable(messages) {
       <td class="p-3">
         <span class="inline-block w-2.5 h-2.5 rounded-full ${!m.read ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}"></span>
       </td>
-      <td class="p-3 text-slate-800">${m.name}</td>
-      <td class="p-3 text-slate-600 font-mono text-[11px]">${m.phone || m.email || '-'}</td>
-      <td class="p-3 text-slate-700 max-w-xs truncate" title="${m.message}">${m.subject || m.message}</td>
-      <td class="p-3 text-slate-500 font-mono text-[11px]">${m.date || '-'}</td>
+      <td class="p-3 text-slate-800">${escapeHtml(m.name)}</td>
+      <td class="p-3 text-slate-600 font-mono text-[11px]">${escapeHtml(m.phone || m.email || '-')}</td>
+      <td class="p-3 text-slate-700 max-w-xs truncate" title="${escapeHtml(m.message)}">${escapeHtml(m.subject || m.message)}</td>
+      <td class="p-3 text-slate-500 font-mono text-[11px]">${escapeHtml(m.date || '-')}</td>
       <td class="p-3">
         <div class="flex items-center gap-2">
-          ${!m.read ? `<button onclick="markMessageRead(${m.id})" class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">قراءة</button>` : ''}
-          <button onclick="deleteMessage(${m.id})" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">حذف</button>
+          ${!m.read ? `<button onclick="markMessageRead(${Number(m.id)})" class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">قراءة</button>` : ''}
+          <button onclick="deleteMessage(${Number(m.id)})" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">حذف</button>
         </div>
       </td>
     `;
@@ -830,7 +891,7 @@ async function markMessageRead(id) {
   const token = localStorage.getItem(TOKEN_KEY);
 
   try {
-    const res = await fetch(`/api/admin/messages/${id}/read`, {
+    const res = await apiFetch(`/api/admin/messages/${id}/read`, {
       method: 'PUT',
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -839,6 +900,7 @@ async function markMessageRead(id) {
       return;
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   if (adminData && adminData.messages) {
     const msg = adminData.messages.find(m => m.id === id);
@@ -852,7 +914,7 @@ async function deleteMessage(id) {
   const token = localStorage.getItem(TOKEN_KEY);
 
   try {
-    const res = await fetch(`/api/admin/messages/${id}`, {
+    const res = await apiFetch(`/api/admin/messages/${id}`, {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${token}` }
     });
@@ -862,6 +924,7 @@ async function deleteMessage(id) {
       return;
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   if (adminData && adminData.messages) {
     adminData.messages = adminData.messages.filter(m => m.id !== id);
@@ -883,7 +946,7 @@ async function uploadFileHelper(inputEl, targetFieldId) {
 
   // 1. Try Backend Upload API
   try {
-    const res = await fetch('/api/admin/upload', {
+    const res = await apiFetch('/api/admin/upload', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}` },
       body: formData
@@ -897,6 +960,7 @@ async function uploadFileHelper(inputEl, targetFieldId) {
       }
     }
   } catch (err) {}
+  if (!PREVIEW_MODE) return;
 
   // 2. Client-side Base64 fallback (for static preview mode)
   const reader = new FileReader();

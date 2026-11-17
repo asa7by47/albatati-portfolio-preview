@@ -579,24 +579,32 @@ function setupContactForm() {
     const payload = Object.fromEntries(formData.entries());
 
     // 1. Try Backend API
+    let serverError = '';
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) {
-          showToast(json.message || 'تم إرسال رسالتك بنجاح!');
-          form.reset();
-          btn.disabled = false;
-          btn.innerHTML = `<span>إرسال الرسالة</span><span>✉️</span>`;
-          return;
-        }
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        showToast(json.message || 'تم إرسال رسالتك بنجاح!');
+        form.reset();
+        btn.disabled = false;
+        btn.innerHTML = `<span>إرسال الرسالة</span><span>✉️</span>`;
+        return;
       }
+      serverError = json.error || '';
     } catch (err) {
       // Backend not running (e.g. GitHub Pages)
+    }
+
+    // On the real server a failed send must not pretend to succeed (the fallback only saves in this browser).
+    if (!location.hostname.endsWith('github.io')) {
+      showToast(serverError || 'تعذر إرسال الرسالة، يرجى المحاولة لاحقاً', 'error');
+      btn.disabled = false;
+      btn.innerHTML = `<span>إرسال الرسالة</span><span>✉️</span>`;
+      return;
     }
 
     // 2. Client-side localStorage fallback for live static preview
