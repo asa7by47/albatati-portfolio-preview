@@ -9,38 +9,23 @@ function resolveAssetUrl(url) {
     return url;
   }
   const clean = url.replace(/^\/+/, '');
-  // If running in /admin or a subpath
-  if (window.location.pathname.includes('/admin')) {
-    return '../' + clean;
-  }
   return clean;
 }
 
-// Check localStorage for any custom updates made in the browser (GitHub Pages preview)
-function getLocalSiteData() {
-  try {
-    const raw = localStorage.getItem('albatati_local_db');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        settings: parsed.settings || {},
-        profile: parsed.profile || {},
-        cv: parsed.cv || {},
-        books: parsed.books || [],
-        articles: parsed.articles || [],
-        subjects: parsed.subjects || [],
-        events: parsed.events || []
-      };
-    }
-  } catch (e) {}
-  return null;
+// Excerpt helper for card previews
+function makeExcerpt(text, limit = 300) {
+  if (!text) return '';
+  const trimmed = String(text).trim();
+  if (trimmed.length <= limit) return trimmed;
+  const cut = trimmed.slice(0, limit);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace !== -1 ? cut.slice(0, lastSpace) : cut) + '…';
 }
 
 // DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   fetchWebsiteData();
-  setupContactForm();
   setupSearchListeners();
   handleHashNavigation();
 });
@@ -126,33 +111,9 @@ function closeMobileMenu() {
   if (dropdown) dropdown.classList.add('hidden');
 }
 
-// Fetch Public Website Data (Hybrid: Backend API with Static/LocalStorage Fallback)
+// Fetch Public Website Data from static database.json
 async function fetchWebsiteData() {
-  // 1. Try Backend API
   try {
-    const res = await fetch('/api/public/data');
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data) {
-        const localOverrides = getLocalSiteData();
-        siteData = localOverrides || json.data;
-        renderWebsite(siteData);
-        return;
-      }
-    }
-  } catch (err) {
-    // Backend API not reachable (e.g. running on GitHub Pages static preview)
-  }
-
-  // 2. Fallback to static database.json
-  try {
-    const localOverrides = getLocalSiteData();
-    if (localOverrides) {
-      siteData = localOverrides;
-      renderWebsite(siteData);
-      return;
-    }
-
     const res = await fetch('data/database.json');
     if (res.ok) {
       const db = await res.json();
@@ -306,8 +267,8 @@ function renderBooks(books) {
           <span>${b.date || ''}</span>
           <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-semibold">بحث / كتاب</span>
         </div>
-        <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug">${b.title}</h4>
-        <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${b.description || ''}</p>
+        <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug"><a href="/books/${b.id}/" class="hover:text-emerald-800 transition">${b.title}</a></h4>
+        <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${makeExcerpt(b.description || '')}</p>
       </div>
 
       <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -355,15 +316,15 @@ function renderArticles(articles) {
             <span>📅 ${a.date || ''}</span>
             <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">مقالة رأي</span>
           </div>
-          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition">${a.title}</h4>
-          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${a.content || ''}</p>
+          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition"><a href="/articles/${a.id}/" onclick="event.preventDefault(); openReaderModal('article', ${a.id})" class="hover:text-emerald-800 transition">${a.title}</a></h4>
+          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${makeExcerpt(a.content || '')}</p>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-          <button onclick="openReaderModal('article', ${a.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
+          <a href="/articles/${a.id}/" onclick="event.preventDefault(); openReaderModal('article', ${a.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
             <span>قراءة المقال كاملاً</span>
             <span class="group-hover:-translate-x-1 transition duration-200">←</span>
-          </button>
+          </a>
           <span class="text-[11px] text-slate-400 whitespace-nowrap">جريدة البلاد</span>
         </div>
       </div>
@@ -406,16 +367,16 @@ function renderSubjects(subjects) {
             <span>📅 ${s.date || ''}</span>
             <span class="text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap">موضوع رأي</span>
           </div>
-          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition">${s.title}</h4>
+          <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words-safe group-hover:text-emerald-800 transition"><a href="/opinions/${s.id}/" onclick="event.preventDefault(); openReaderModal('subject', ${s.id})" class="hover:text-emerald-800 transition">${s.title}</a></h4>
           ${s.subtitle ? `<h5 class="text-xs font-semibold text-emerald-700 break-words-safe">${s.subtitle}</h5>` : ''}
-          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${s.content || ''}</p>
+          <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed break-words-safe">${makeExcerpt(s.content || '')}</p>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-          <button onclick="openReaderModal('subject', ${s.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
+          <a href="/opinions/${s.id}/" onclick="event.preventDefault(); openReaderModal('subject', ${s.id})" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group whitespace-nowrap">
             <span>قراءة الموضوع كاملاً</span>
             <span class="group-hover:-translate-x-1 transition duration-200">←</span>
-          </button>
+          </a>
         </div>
       </div>
     `;
@@ -466,9 +427,16 @@ function renderEvents(events) {
 
 // Render Contact Info
 function renderContact(settings, profile) {
+  const countryCode = profile.country_code || '+966';
+  const countryDigits = countryCode.replace(/\D/g, '') || '966';
   const phone = settings.phone || profile.phone || '0505626375';
+  const phoneDigits = phone.replace(/^0+/, '');
   const email = settings.contact_email || profile.emails?.[0] || 'info@asalbatati.net';
   const address = settings.address || 'المملكة العربية السعودية - منطقة مكة المكرمة - جدة';
+
+  const telUrl = `tel:+${countryDigits}${phoneDigits}`;
+  const waUrl = `https://wa.me/${countryDigits}${phoneDigits}`;
+  const mailtoUrl = `mailto:${email}`;
 
   const pEl = document.getElementById('contact-phone');
   const plEl = document.getElementById('contact-phone-link');
@@ -477,10 +445,17 @@ function renderContact(settings, profile) {
   const aEl = document.getElementById('contact-address');
 
   if (pEl) pEl.textContent = phone;
-  if (plEl) plEl.href = `tel:${phone}`;
+  if (plEl) plEl.href = telUrl;
   if (eEl) eEl.textContent = email;
-  if (elEl) elEl.href = `mailto:${email}`;
+  if (elEl) elEl.href = mailtoUrl;
   if (aEl) aEl.textContent = address;
+
+  const btnEmail = document.getElementById('contact-action-email');
+  const btnWa = document.getElementById('contact-action-whatsapp');
+  const btnCall = document.getElementById('contact-action-call');
+  if (btnEmail) btnEmail.href = mailtoUrl;
+  if (btnWa) btnWa.href = waUrl;
+  if (btnCall) btnCall.href = telUrl;
 }
 
 // Tab Switching
@@ -562,75 +537,6 @@ function setupSearchListeners() {
       renderArticles(filtered);
     });
   }
-}
-
-// Contact Form Handler (Backend API + Client-side Fallback)
-function setupContactForm() {
-  const form = document.getElementById('contact-form');
-  if (!form) return;
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('btn-submit-contact');
-    btn.disabled = true;
-    btn.innerHTML = `<span>جاري الإرسال...</span>`;
-
-    const formData = new FormData(form);
-    const payload = Object.fromEntries(formData.entries());
-
-    // 1. Try Backend API
-    let serverError = '';
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
-        showToast(json.message || 'تم إرسال رسالتك بنجاح!');
-        form.reset();
-        btn.disabled = false;
-        btn.innerHTML = `<span>إرسال الرسالة</span><span>✉️</span>`;
-        return;
-      }
-      serverError = json.error || '';
-    } catch (err) {
-      // Backend not running (e.g. GitHub Pages)
-    }
-
-    // On the real server a failed send must not pretend to succeed (the fallback only saves in this browser).
-    if (!location.hostname.endsWith('github.io')) {
-      showToast(serverError || 'تعذر إرسال الرسالة، يرجى المحاولة لاحقاً', 'error');
-      btn.disabled = false;
-      btn.innerHTML = `<span>إرسال الرسالة</span><span>✉️</span>`;
-      return;
-    }
-
-    // 2. Client-side localStorage fallback for live static preview
-    try {
-      let localDB = JSON.parse(localStorage.getItem('albatati_local_db') || '{}');
-      if (!localDB.messages) localDB.messages = [];
-      localDB.messages.unshift({
-        id: Date.now(),
-        name: String(payload.name).trim(),
-        email: String(payload.email || '').trim(),
-        phone: String(payload.phone || '').trim(),
-        subject: String(payload.subject || 'رسالة جديدة من الموقع').trim(),
-        message: String(payload.message).trim(),
-        date: new Date().toLocaleString('ar-SA'),
-        read: false
-      });
-      localStorage.setItem('albatati_local_db', JSON.stringify(localDB));
-      showToast('تم إرسال رسالتك بنجاح وحفظها في صندوق الرسائل!');
-      form.reset();
-    } catch (err) {
-      showToast('حدث خطأ أثناء الإرسال', 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<span>إرسال الرسالة</span><span>✉️</span>`;
-    }
-  });
 }
 
 // Modal Reader for Articles and Subjects

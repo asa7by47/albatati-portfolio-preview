@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /admin
-
-# Sitemaps
-Sitemap: https://www.asalbatati.com/sitemap.xml

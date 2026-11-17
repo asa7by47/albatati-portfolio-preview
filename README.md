@@ -53,3 +53,18 @@ albatati-portfolio/
 * **المقالات ومواضيع الرأي:** 16 مقال وموضوع متكامل النصوص
 * **الألبومات والمشاريع الميدانية:** 21 فعالية/مشروع مع أكثر من 250 صورة عالية الدقة
 * **السيرة الذاتية:** متوفرة باللغتين العربية والإنجليزية (نص + PDF + صور)
+
+---
+
+### Editing content / تعديل المحتوى
+
+الموقع ثابت بالكامل (Static Site) بدون خادم خلفي أو لوحة تحكم إدارية. لتعديل أو إضافة محتوى:
+1. قم بتعديل ملف البيانات: `data/database.json`.
+2. شغّل سكريبت البناء: `python3 build_seo.py`.
+3. قم بتنفيذ أمر الحفظ والنشر: `git commit` ثم `git push`.
+
+The website is completely static (no server, no admin panel). To edit or add content:
+1. Edit data in `data/database.json`.
+2. Run the static site generator: `python3 build_seo.py`.
+3. Commit and push changes: `git commit` and `git push`.
+
