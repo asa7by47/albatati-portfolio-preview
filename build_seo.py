@@ -22,8 +22,8 @@ import urllib.parse
 
 REPO_ROOT = Path(__file__).resolve().parent
 DB_PATH = REPO_ROOT / 'data' / 'database.json'
-SITE_ORIGIN = 'https://www.asalbatati.com'
-SITE_URL = 'https://www.asalbatati.com/'
+SITE_ORIGIN = 'https://asalbatati.com'
+SITE_URL = 'https://asalbatati.com/'
 FALLBACK_IMAGE = f"{SITE_ORIGIN}/extracted_data/brand_assets/home_1.JPG"
 
 SECTION_CONFIG = {
@@ -478,16 +478,82 @@ def render_item_page(config, item, db):
     return render_layout(title=page_title, head_extra=head_extra, body=body)
 
 
-def generate_sitemap_xml(db):
-    urls = [f"{SITE_ORIGIN}/"]
-    for a in db.get('articles', []):
-        urls.append(f"{SITE_ORIGIN}/articles/{a['id']}/")
-    for s in db.get('subjects', []):
-        urls.append(f"{SITE_ORIGIN}/opinions/{s['id']}/")
-    for b in db.get('books', []):
-        urls.append(f"{SITE_ORIGIN}/books/{b['id']}/")
+def render_section_index_page(config, items, db):
+    route_prefix = config['dir_name']
+    section_url = f"{SITE_ORIGIN}/{route_prefix}/"
+    page_title = f"{config['name']} | د. م. عبدالمجيد البطاطي"
+    meta_description = f"جميع {config['name']} للدكتور المهندس عبدالمجيد بن سعيد البطاطي — {len(items)} عنصراً."
+    item_elements = []
+    for item in items:
+        item_url = f"/{route_prefix}/{item['id']}/"
+        title = collapse_whitespace(item.get('title'))
+        excerpt = make_excerpt(item.get('content') or item.get('description') or '', 200)
+        item_elements.append(f'''        <a href="{escape_html(item_url)}" class="p-3.5 sm:p-4 rounded-xl bg-white/70 border border-slate-200/80 hover:border-emerald-500 hover:bg-white transition shadow-xs flex flex-col justify-between space-y-2 group">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+              <span>📅 {escape_html(item.get('date', ''))}</span>
+              <span class="text-emerald-700 font-semibold group-hover:underline">عرض</span>
+            </div>
+            <h4 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-800 transition leading-snug break-words-safe">{escape_html(title)}</h4>
+            <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">{escape_html(excerpt)}</p>
+          </div>
+        </a>''')
+    list_json = ', '.join(
+        f'{{"@type": "ListItem", "position": {i + 1}, "url": "{SITE_ORIGIN}/{route_prefix}/{it["id"]}/", "name": {json.dumps(collapse_whitespace(it.get("title")), ensure_ascii=False)}}}'
+        for i, it in enumerate(items))
+    head_extra = f'''  <link rel="canonical" href="{section_url}">
+  <meta name="description" content="{escape_html(meta_description)}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{section_url}">
+  <meta property="og:title" content="{escape_html(page_title)}">
+  <meta property="og:description" content="{escape_html(meta_description)}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:url" content="{section_url}">
+  <meta name="twitter:title" content="{escape_html(page_title)}">
+  <meta name="twitter:description" content="{escape_html(meta_description)}">
+  <script type="application/ld+json">
+  {{"@context": "https://schema.org", "@type": "CollectionPage", "@id": "{section_url}", "url": "{section_url}", "name": "{escape_html(config['name'])}", "isPartOf": {{"@id": "{SITE_ORIGIN}/#website"}}, "mainEntity": {{"@type": "ItemList", "itemListElement": [{list_json}]}}}}
+  </script>'''
+    body = f'''
+    <nav aria-label="مسار التصفح" class="flex items-center gap-2 text-xs text-slate-500 flex-wrap px-1">
+      <a href="{SITE_ORIGIN}/" class="hover:text-emerald-700 transition">الرئيسية</a>
+      <span class="text-slate-400">›</span>
+      <span class="text-slate-800 font-medium">{escape_html(config['name'])}</span>
+    </nav>
+    <main class="bg-white/90 border border-slate-200/80 rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
+      <header class="space-y-2">
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 leading-snug">{escape_html(config['name'])}</h1>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{escape_html(meta_description)}</p>
+      </header>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        {''.join(item_elements)}
+      </div>
+    </main>'''
+    return render_layout(title=page_title, head_extra=head_extra, body=body)
 
-    url_elements = '\n'.join([f"  <url>\n    <loc>{escape_xml(u)}</loc>\n  </url>" for u in urls])
+
+def item_lastmod(item):
+    iso = parse_date_to_iso(item.get('date'))
+    if iso:
+        return iso
+    year = str(item.get('date') or '').strip()
+    if re.match(r'^\d{4}$', year):
+        return f"{year}-01-01"
+    return '2026-11-28'
+
+
+def generate_sitemap_xml(db):
+    # (url, lastmod): homepage and section indexes were last changed
+    # 2026-11-28; item pages use their published date.
+    entries = [(f"{SITE_ORIGIN}/", '2026-11-28')]
+    for prefix, collection in (('articles', 'articles'), ('opinions', 'subjects'), ('books', 'books')):
+        entries.append((f"{SITE_ORIGIN}/{prefix}/", '2026-11-28'))
+        for item in db.get(collection, []):
+            entries.append((f"{SITE_ORIGIN}/{prefix}/{item['id']}/", item_lastmod(item)))
+
+    url_elements = '\n'.join(
+        f"  <url>\n    <loc>{escape_xml(u)}</loc>\n    <lastmod>{lastmod}</lastmod>\n  </url>"
+        for u, lastmod in entries)
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {url_elements}
@@ -1541,6 +1607,12 @@ def main():
         target_dir = books_dir / str(book['id'])
         target_dir.mkdir(parents=True, exist_ok=True)
         content = render_item_page(SECTION_CONFIG['books'], book, db)
+        with open(target_dir / 'index.html', 'w', encoding='utf-8') as f:
+            f.write(content)
+
+    # 3b. Section index pages (so /articles/, /opinions/, /books/ return 200)
+    for section, target_dir in (('articles', articles_dir), ('opinions', opinions_dir), ('books', books_dir)):
+        content = render_section_index_page(SECTION_CONFIG[section], db.get(SECTION_CONFIG[section]['collection'], []), db)
         with open(target_dir / 'index.html', 'w', encoding='utf-8') as f:
             f.write(content)
 
