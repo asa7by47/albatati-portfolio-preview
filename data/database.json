@@ -260,6 +260,24 @@
       "description": "",
       "cover_image": "/extracted_data/books/covers/11_eleven.jpg",
       "pdf_file": "/extracted_data/books/pdfs/11_تــوطـيـن_الـوظـائــف__إستراتي.pdf"
+    },
+    {
+      "id": 12,
+      "key": "twelve",
+      "title": "رسالة الدكتوراه - الأداء المؤسسي والتطويري لجمعيات المتقاعدين",
+      "date": "2024",
+      "description": "رسالة الدكتوراه في إدارة الأعمال بعنوان: الأداء المؤسسي والتطويري لجمعيات المتقاعدين وعلاقته بالرضا والالتزام بالعضوية - دراسة تطبيقية على جمعية متقاعدي منطقة مكة المكرمة",
+      "cover_image": "/extracted_data/books/covers/12_twelve.jpg",
+      "pdf_file": "/extracted_data/books/pdfs/12_رسالة_الدكتوراه_العلاقة_بين_الأداء_الإداري_والمالي.pdf"
+    },
+    {
+      "id": 13,
+      "key": "thirteen",
+      "title": "العرض التقديمي لمناقشة رسالة الدكتوراه",
+      "date": "2024",
+      "description": "عرض تقديمي (PowerPoint) لمناقشة رسالة الدكتوراه في إدارة الأعمال - الأداء المؤسسي والتطويري لجمعيات المتقاعدين وعلاقته بالرضا والالتزام بالعضوية",
+      "cover_image": "/extracted_data/books/covers/13_thirteen.jpg",
+      "pdf_file": "/extracted_data/books/pdfs/13_العرض_التقديمي_لمناقشة_رسالة_الدكتوراه.pptx"
     }
   ],
   "articles": [
